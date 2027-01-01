@@ -8,55 +8,59 @@ python make_data.py
 python clean.py
 python pipeline.py
 python analysis.py
+```
 
-Repository Structure
-• make_data.py — Data generator (untouched)
-• clean.py — Deduplication, test-record removal, city normalization, reconciliation table
-• pipeline.py — Runs all SQL queries against orders_clean.csv using in-memory SQLite
-• analysis.py — Python SLA diagnostic summary (overall, city, category, day-part)
-• sql/01_baseline.sql — Baseline SLA compliance queries (A3)
-• sql/02_dayparts.sql — Day-part late order analysis (B1)
-• sql/03_clusters.sql — Dark-store cluster ranking per city (B2)
-• dashboard_spec.md — BI dashboard layout, filters, annotations, refresh & cost specification
-• README.md — Full diagnostic write-up (A1–E5)
+### Repository Structure
+- `make_data.py` — Data generator (untouched)
+- `clean.py` — Deduplication, test-record removal, city normalization, reconciliation table
+- `pipeline.py` — Runs all SQL queries against `orders_clean.csv` using in-memory SQLite
+- `analysis.py` — Python SLA diagnostic summary (overall, city, category, day-part)
+- `sql/01_baseline.sql` — Baseline SLA compliance queries (A3)
+- `sql/02_dayparts.sql` — Day-part late order analysis (B1)
+- `sql/03_clusters.sql` — Dark-store cluster ranking per city (B2)
+- `dashboard_spec.md` — BI dashboard layout, filters, annotations, refresh & cost specification
+- `README.md` — Full diagnostic write-up (`A1`–`E5`)
 
-Section A: Data Integrity & Baseline
-A1. Problem Statement & SLA Definition
-Diagnose why quick-commerce delivery SLA compliance (orders delivered within 10 minutes or less, delivery_minutes <= 10) is below the 90.00% target across cities, weeks, day-parts, dark-store clusters, and product categories.
-A2. Data Cleaning & Reconciliation (clean.py)
-Cleaning steps applied in clean.py:
+---
+
+## Section A: Data Integrity & Baseline
+
+### A1. Problem Statement & SLA Definition
+Diagnose why quick-commerce delivery SLA compliance (orders delivered within **10 minutes** or less, `delivery_minutes <= 10`) is below the **90.00%** target across cities, weeks, day-parts, dark-store clusters, and product categories.
+
+### A2. Data Cleaning & Reconciliation (`clean.py`)
+Cleaning steps applied in `clean.py`:
 1. Removed exact duplicate rows.
-2. Removed test account records (customer_id == 'test_01').
-3. Joined dark_stores.csv on store_id to standardize city name variants and attach cluster.
+2. Removed test account records (`customer_id == 'test_01'`).
+3. Joined `dark_stores.csv` on `store_id` to standardize city name variants and attach `cluster`.
 
-             metric               count
-            raw_rows              20702
-  duplicates_removed              240
-test_records_removed              30
-          clean_rows              20432
-           cancelled              660
-           delivered              19772
+| metric | count |
+|---|---:|
+| `raw_rows` | 20702 |
+| `duplicates_removed` | 240 |
+| `test_records_removed` | 30 |
+| `clean_rows` | 20432 |
+| `cancelled` | 660 |
+| `delivered` | 19772 |
 
 *(Note: All SLA calculations use the `19,772` delivered orders.)*
 
 ### A3. Baseline SLA Compliance (`sql/01_baseline.sql`)
 ```text
 RUNNING: sql/01_baseline.sql
-     city  delivered_orders  on_time_orders  compliance_pct
-  OVERALL             19772           16659           84.26
-Bengaluru              9825            8343           84.92
-   Mumbai              9947            8316           83.60
+        city  delivered_orders  on_time_orders  compliance_pct
+     OVERALL             19772           16659           84.26
+   Bengaluru              9825            8343           84.92
+      Mumbai              9947            8316           83.60
 
  week_1_to_4  delivered_orders  on_time_orders  compliance_pct
            1              4936            4270           86.51
            2              4960            4242           85.52
            3              4935            4132           83.73
            4              4941            4015           81.26
-'''
-
----
-
-## Section B: Peak Window & Cluster Diagnostics
+           
+```
+  ## Section B: Peak Window & Cluster Diagnostics
 
 ### B1. Day-Part Analysis (`sql/02_dayparts.sql`)
 ```text
@@ -67,9 +71,9 @@ RUNNING: sql/02_dayparts.sql
 Afternoon (15-18)    3739          268           92.83
    Midday (11-14)    3253          240           92.62
     Night (22-23)    1884          134           92.89
-'''
+```
 
-B2. Dark-Store Cluster Ranking (sql/03_clusters.sql)
+### B2. Dark-Store Cluster Ranking (sql/03_clusters.sql)
 RUNNING: sql/03_clusters.sql
      city      cluster  orders  late_orders  compliance_pct  late_rate_pct  worst_to_best_rank
 Bengaluru   Whitefield    2478          633           74.46          25.54                   1
@@ -80,9 +84,9 @@ Bengaluru   HSR Layout    2475          284           88.53          11.47      
    Mumbai Andheri West    2466          404           83.62          16.38                   2
    Mumbai        Powai    2460          402           83.66          16.34                   3
    Mumbai       Bandra    2487          405           83.72          16.28                   4
-'''
 
-B3. Python Summary Output (analysis.py)
+
+### B3. Python Summary Output (analysis.py)
 Overall SLA Compliance: 84.26% (target 90.00%, gap -5.74 pp)
 
 --- SLA by City ---
